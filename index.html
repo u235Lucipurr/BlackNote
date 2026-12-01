@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="supabase-url" content="https://lhlovdswouztgbrbvldv.supabase.co">
+  <meta name="supabase-key" content="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxobG92ZHN3b3V6dGdicmJ2bGR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzAyNzgsImV4cCI6MjExMTY0NjI3OH0.9RkKGG-bzb68P9x--tVZkPkOLjtHGKRiq7PFqeqhi4E">
   <meta name="theme-color" content="#0d0b0b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>BLACKNOTE — Tome of the Cabal v7.0</title>
+  <title>BLACKNOTE — Tome of the Cabal v7.1</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Forum&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --abyss: #050404;
@@ -1006,7 +1007,6 @@
       cursor: pointer;
     }
 
-    /* Вкладки Вход / Регистрация */
     .auth-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1272,7 +1272,7 @@
 
   <div class="app-container">
     <div class="top-utility-bar">
-      <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--bone-dark);">CABAL v7.0</span>
+      <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--bone-dark);">CABAL v7.1</span>
       <div class="top-actions">
         <button type="button" class="btn-util" id="btnViewList" title="Режим списка / сетки">
           <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
@@ -1486,7 +1486,6 @@
         Локальный режим. Войди или зарегистрируйся, чтобы синхронизировать заметки между ПК и телефоном.
       </div>
 
-      <!-- Блок для неавторизованного пользователя -->
       <div id="authLoggedOutView">
         <div class="auth-tabs">
           <div class="auth-tab active" id="tabLogin">Вход</div>
@@ -1510,7 +1509,6 @@
         </div>
       </div>
 
-      <!-- Блок для авторизованного пользователя -->
       <div id="authLoggedInView" style="display:none;">
         <div class="modal-buttons" style="margin-top:0;">
           <button type="button" class="btn-stone" id="btnForcePush" style="flex:1;">↑ Отправить</button>
@@ -1582,12 +1580,13 @@
 
   <script>
     (function() {
-      // ============================================================
-      // ВСТАВЬ СЮДА СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings → API)
-      // ============================================================
-      var SUPABASE_URL = 'https://lhlovdswouztgbrbvldv.supabase.co';
-      var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxobG92ZHN3b3V6dGdicmJ2bGR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzAyNzgsImV4cCI6MjExMTY0NjI3OH0.9RkKGG-bzb68P9x--tVZkPkOLjtHGKRiq7PFqeqhi4E';
-      // ============================================================
+      function getMetaContent(name) {
+        var el = document.querySelector('meta[name="' + name + '"]');
+        return el ? (el.getAttribute('content') || '').trim() : '';
+      }
+
+      var SUPABASE_URL = getMetaContent('supabase-url').replace(/\/rest\/v1.*$/i, '').replace(/\/+$/, '');
+      var SUPABASE_KEY = getMetaContent('supabase-key');
 
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
         navigator.serviceWorker.register('sw.js').catch(function() {});
@@ -1826,7 +1825,7 @@
         }
       }
 
-      // === SUPABASE AUTH & SYNC ===
+      // === АСИНХРОННАЯ ЗАГРУЗКА SUPABASE SDK (НЕ БЛОКИРУЕТ ИНТЕРФЕЙС) ===
       function isSupabaseConfigured() {
         return SUPABASE_URL &&
                SUPABASE_KEY &&
@@ -1835,33 +1834,83 @@
                SUPABASE_KEY.indexOf('ВСТАВЬ_СЮДА') === -1;
       }
 
+      function loadScriptWithFallback(urls, idx, onReady, onFail) {
+        if (window.supabase && window.supabase.createClient) {
+          onReady();
+          return;
+        }
+        if (idx >= urls.length) {
+          if (onFail) onFail();
+          return;
+        }
+        var done = false;
+        var s = document.createElement('script');
+        s.src = urls[idx];
+        s.async = true;
+        var timer = setTimeout(function() {
+          if (done) return;
+          done = true;
+          s.onload = s.onerror = null;
+          loadScriptWithFallback(urls, idx + 1, onReady, onFail);
+        }, 6000);
+        s.onload = function() {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (window.supabase && window.supabase.createClient) {
+            onReady();
+          } else {
+            loadScriptWithFallback(urls, idx + 1, onReady, onFail);
+          }
+        };
+        s.onerror = function() {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          loadScriptWithFallback(urls, idx + 1, onReady, onFail);
+        };
+        document.head.appendChild(s);
+      }
+
       function initSupabase() {
         if (!isSupabaseConfigured()) {
-          setCloudStatus('error', 'Облако ещё не настроено владельцем (укажи SUPABASE_URL и SUPABASE_KEY в index.html).');
-          return;
-        }
-        if (!window.supabase || !window.supabase.createClient) {
-          setCloudStatus('error', 'Нет соединения с сервером облака (проверь интернет).');
+          setCloudStatus('error', 'Облако ещё не настроено владельцем (укажи supabase-url и supabase-key в строках 6–7 index.html).');
           return;
         }
 
-        supaClient = window.supabase.createClient(SUPABASE_URL.replace(/\/+$/, ''), SUPABASE_KEY);
+        setCloudStatus('syncing', 'Подключение к серверу облака...');
 
-        supaClient.auth.onAuthStateChange(function(event, session) {
-          var user = session && session.user ? session.user : null;
-          if (user) {
-            var isNewSession = (!currentUser || currentUser.id !== user.id);
-            currentUser = user;
-            updateAuthUI();
-            if (isNewSession) {
-              startUserSync(user);
-            }
-          } else {
-            stopUserSync();
-            currentUser = null;
-            updateAuthUI();
-            setCloudStatus('', 'Локальный режим. Войди или зарегистрируйся для синхронизации между устройствами.');
+        var cdnUrls = [
+          'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+          'https://unpkg.com/@supabase/supabase-js@2'
+        ];
+
+        loadScriptWithFallback(cdnUrls, 0, function() {
+          try {
+            supaClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+          } catch (err) {
+            setCloudStatus('error', 'Неверный формат URL или ключа Supabase.');
+            return;
           }
+
+          supaClient.auth.onAuthStateChange(function(event, session) {
+            var user = session && session.user ? session.user : null;
+            if (user) {
+              var isNewSession = (!currentUser || currentUser.id !== user.id);
+              currentUser = user;
+              updateAuthUI();
+              if (isNewSession) {
+                startUserSync(user);
+              }
+            } else {
+              stopUserSync();
+              currentUser = null;
+              updateAuthUI();
+              setCloudStatus('', 'Локальный режим. Войди или зарегистрируйся для синхронизации между устройствами.');
+            }
+          });
+        }, function() {
+          setCloudStatus('error', 'Сервер облака недоступен (проверь интернет или VPN). Локальные заметки работают.');
         });
       }
 
@@ -1882,7 +1931,6 @@
 
         try { localStorage.setItem(LAST_USER_KEY, user.id); } catch (e) {}
 
-        // Подписка на изменения только своего user_id
         supaChannel = supaClient
           .channel('bn_user_' + user.id)
           .on(
@@ -2042,7 +2090,9 @@
         errBox.style.display = 'none';
 
         if (!supaClient) {
-          errBox.textContent = 'Облако не настроено в коде (SUPABASE_URL / SUPABASE_KEY).';
+          errBox.textContent = isSupabaseConfigured()
+            ? 'Модуль облака ещё загружается или недоступен. Подожди пару секунд или проверь интернет.'
+            : 'Облако не настроено (укажи supabase-url и supabase-key в строках 6–7 index.html).';
           errBox.style.display = 'block';
           return;
         }
@@ -3067,10 +3117,13 @@
 
       imgLightbox.onclick = function() { imgLightbox.classList.remove('open'); };
 
+      // Сначала мгновенно запускаем весь интерфейс
       updateViewButtons();
       renderGames();
       renderFilters();
       renderNotes();
+
+      // Затем в фоне подключаем Supabase
       initSupabase();
     })();
   </script>
