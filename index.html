@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0d0b0b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>BLACKNOTE — Tome of the Cabal v6.0</title>
+  <title>BLACKNOTE — Tome of the Cabal v7.0</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Forum&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -67,6 +67,7 @@
     .category-grid,
     .order-row,
     .resize-handle,
+    .auth-tabs,
     button {
       user-select: none;
       -webkit-user-select: none;
@@ -843,7 +844,7 @@
 
     .form-input.mono-input {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
+      font-size: 13px;
     }
 
     .form-input:focus, .form-textarea:focus {
@@ -986,6 +987,11 @@
       cursor: pointer;
     }
 
+    .btn-blood:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
     .btn-gold {
       flex: 1;
       background: linear-gradient(180deg, #5c461c 0%, #2c200b 100%);
@@ -1000,6 +1006,34 @@
       cursor: pointer;
     }
 
+    /* Вкладки Вход / Регистрация */
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .auth-tab {
+      background: var(--abyss);
+      border: 1px solid var(--iron-border);
+      color: var(--bone-aged);
+      padding: 9px;
+      font-family: 'Cormorant SC', serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .auth-tab.active {
+      background: var(--blood-dried);
+      border-color: var(--blood-fresh);
+      color: var(--bone);
+    }
+
     .cloud-status-box {
       background: var(--abyss);
       border: 1px solid var(--iron-border);
@@ -1009,6 +1043,12 @@
       color: var(--bone-aged);
       margin-bottom: 14px;
       line-height: 1.5;
+    }
+
+    .user-email-badge {
+      color: var(--necro-cyan);
+      font-weight: 700;
+      word-break: break-all;
     }
 
     .cloud-divider {
@@ -1232,7 +1272,7 @@
 
   <div class="app-container">
     <div class="top-utility-bar">
-      <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--bone-dark);">CABAL v6.0 PWA</span>
+      <span style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--bone-dark);">CABAL v7.0</span>
       <div class="top-actions">
         <button type="button" class="btn-util" id="btnViewList" title="Режим списка / сетки">
           <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
@@ -1246,9 +1286,9 @@
           <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           Поиск
         </button>
-        <button type="button" class="btn-util" id="btnOpenCloud" title="Синхронизация ПК и телефона">
+        <button type="button" class="btn-util" id="btnOpenCloud" title="Аккаунт и синхронизация">
           <span class="sync-dot" id="cloudDot"></span>
-          Облако
+          <span id="accountBtnLabel">Войти</span>
         </button>
       </div>
     </div>
@@ -1434,45 +1474,56 @@
     </div>
   </div>
 
-  <!-- Модальное окно ОБЛАЧНОЙ СИНХРОНИЗАЦИИ -->
+  <!-- Модальное окно АККАУНТА И СИНХРОНИЗАЦИИ -->
   <div class="modal-overlay" id="cloudModal">
     <div class="modal-tome">
       <div class="modal-title">
-        <span>Облако (Supabase)</span>
+        <span>Аккаунт и Облако</span>
         <button type="button" class="modal-close-x" id="btnCloseCloudX">×</button>
       </div>
 
       <div class="cloud-status-box" id="cloudStatusText">
-        Статус: не подключено (данные хранятся только на этом устройстве).
+        Локальный режим. Войди или зарегистрируйся, чтобы синхронизировать заметки между ПК и телефоном.
       </div>
 
-      <div class="form-group">
-        <label>Supabase Project URL</label>
-        <input type="text" id="cloudUrl" class="form-input mono-input" placeholder="https://xxxxxx.supabase.co">
+      <!-- Блок для неавторизованного пользователя -->
+      <div id="authLoggedOutView">
+        <div class="auth-tabs">
+          <div class="auth-tab active" id="tabLogin">Вход</div>
+          <div class="auth-tab" id="tabRegister">Регистрация</div>
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="authEmail" class="form-input mono-input" placeholder="player@example.com" autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label>Пароль (минимум 6 символов)</label>
+          <input type="password" id="authPassword" class="form-input mono-input" placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <div class="error-msg" id="authError" style="margin-bottom:10px;"></div>
+
+        <div class="modal-buttons" style="margin-top:10px;">
+          <button type="button" class="btn-blood" id="btnAuthSubmit">Войти в склеп</button>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label>Supabase Anon / Publishable Key</label>
-        <input type="password" id="cloudKey" class="form-input mono-input" placeholder="Вставь ключ из Project Settings → API">
-      </div>
-
-      <div class="form-group">
-        <label>Твоя секретная фраза (одинаковая на ПК и телефоне)</label>
-        <input type="text" id="cloudVault" class="form-input mono-input" placeholder="Например: caleb-blood-97-vault">
-      </div>
-
-      <div class="modal-buttons">
-        <button type="button" class="btn-stone" id="btnDisconnectCloud">Отключить</button>
-        <button type="button" class="btn-blood" id="btnConnectCloud">Подключить и связать</button>
+      <!-- Блок для авторизованного пользователя -->
+      <div id="authLoggedInView" style="display:none;">
+        <div class="modal-buttons" style="margin-top:0;">
+          <button type="button" class="btn-stone" id="btnForcePush" style="flex:1;">↑ Отправить</button>
+          <button type="button" class="btn-stone" id="btnForcePull" style="flex:1;">↓ Загрузить</button>
+        </div>
+        <div class="modal-buttons" style="margin-top:10px;">
+          <button type="button" class="btn-stone" id="btnLogout" style="width:100%; border-color:#7f1d1d; color:var(--bone);">Выйти из аккаунта</button>
+        </div>
       </div>
 
       <div class="cloud-divider">
-        <div class="section-label" style="margin-bottom:8px;">Ручное управление и бэкап</div>
+        <div class="section-label" style="margin-bottom:8px;">Локальный бэкап</div>
         <div class="modal-buttons" style="margin-top:0;">
-          <button type="button" class="btn-stone" id="btnForcePush" style="flex:1;">↑ Отправить в облако</button>
-          <button type="button" class="btn-stone" id="btnForcePull" style="flex:1;">↓ Взять из облака</button>
-        </div>
-        <div class="modal-buttons" style="margin-top:8px;">
           <button type="button" class="btn-stone" id="btnExportJson" style="flex:1;">Экспорт JSON</button>
           <button type="button" class="btn-stone" id="btnImportJson" style="flex:1;">Импорт JSON</button>
           <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
@@ -1531,7 +1582,13 @@
 
   <script>
     (function() {
-      // Регистрация Service Worker для установки PWA
+      // ============================================================
+      // ВСТАВЬ СЮДА СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings → API)
+      // ============================================================
+      var SUPABASE_URL = 'https://lhlovdswouztgbrbvldv.supabase.co';
+      var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxobG92ZHN3b3V6dGdicmJ2bGR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzAyNzgsImV4cCI6MjExMTY0NjI3OH0.9RkKGG-bzb68P9x--tVZkPkOLjtHGKRiq7PFqeqhi4E';
+      // ============================================================
+
       if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
         navigator.serviceWorker.register('sw.js').catch(function() {});
       }
@@ -1631,7 +1688,7 @@
 
       var STORAGE_KEY = 'blacknote_cabal_v6';
       var LEGACY_KEYS = ['blacknote_cabal_v5', 'blacknote_cabal_v4'];
-      var CLOUD_CFG_KEY = 'blacknote_cloud_cfg_v1';
+      var LAST_USER_KEY = 'blacknote_last_uid_v1';
       var VIEW_MODE_KEY = 'blacknote_view_mode_v1';
       var CLIENT_ID = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now();
 
@@ -1641,7 +1698,11 @@
         el.textContent = text;
         el.style.display = 'block';
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function() { el.style.display = 'none'; }, 2800);
+        toastTimer = setTimeout(function() { el.style.display = 'none'; }, 3000);
+      }
+
+      function cloneInitial() {
+        return JSON.parse(JSON.stringify(INITIAL_DATA));
       }
 
       function loadState() {
@@ -1657,7 +1718,7 @@
             }
           }
         } catch (e) {}
-        return JSON.parse(JSON.stringify(INITIAL_DATA));
+        return cloneInitial();
       }
 
       function loadViewMode() {
@@ -1673,24 +1734,12 @@
         try { localStorage.setItem(VIEW_MODE_KEY, mode); } catch (e) {}
       }
 
-      function loadCloudCfg() {
-        try {
-          var raw = localStorage.getItem(CLOUD_CFG_KEY);
-          if (raw) return JSON.parse(raw);
-        } catch (e) {}
-        return { url: '', key: '', vault: '' };
-      }
-
-      function saveCloudCfg(cfg) {
-        cloudCfg = cfg;
-        try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
-      }
-
       var state = loadState();
       var viewMode = loadViewMode();
-      var cloudCfg = loadCloudCfg();
       var supaClient = null;
       var supaChannel = null;
+      var currentUser = null;
+      var authMode = 'login';
       var pushTimer = null;
 
       var activeFilter = 'all';
@@ -1719,6 +1768,7 @@
       var boardHintBar = document.getElementById('boardHintBar');
       var categorySelectGrid = document.getElementById('categorySelectGrid');
       var cloudDot = document.getElementById('cloudDot');
+      var accountBtnLabel = document.getElementById('accountBtnLabel');
       var cloudStatusText = document.getElementById('cloudStatusText');
 
       var noteModal = document.getElementById('noteModal');
@@ -1733,9 +1783,33 @@
       enableMouseDragScroll(gamesBar);
       enableMouseDragScroll(tagFilters);
 
-      function setCloudStatus(mode, text) {
+      function formatTime(ts) {
+        if (!ts || ts < 1000000000000) return '';
+        var d = new Date(ts);
+        var dd = ('0' + d.getDate()).slice(-2);
+        var mm = ('0' + (d.getMonth() + 1)).slice(-2);
+        var hh = ('0' + d.getHours()).slice(-2);
+        var mi = ('0' + d.getMinutes()).slice(-2);
+        return dd + '.' + mm + ' ' + hh + ':' + mi;
+      }
+
+      function setCloudStatus(mode, htmlText) {
         cloudDot.className = 'sync-dot' + (mode ? (' ' + mode) : '');
-        cloudStatusText.textContent = text;
+        cloudStatusText.innerHTML = htmlText;
+      }
+
+      function updateAuthUI() {
+        var outView = document.getElementById('authLoggedOutView');
+        var inView = document.getElementById('authLoggedInView');
+        if (currentUser) {
+          outView.style.display = 'none';
+          inView.style.display = 'block';
+          accountBtnLabel.textContent = 'Аккаунт';
+        } else {
+          outView.style.display = 'block';
+          inView.style.display = 'none';
+          accountBtnLabel.textContent = 'Войти';
+        }
       }
 
       function saveState(skipCloud) {
@@ -1745,70 +1819,164 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
-          showToast('Локальная память переполнена — старайся удалять лишние фото');
+          showToast('Локальная память переполнена — удали лишние фото');
         }
-        if (!skipCloud && supaClient && cloudCfg.vault) {
+        if (!skipCloud && supaClient && currentUser) {
           schedulePush();
         }
       }
 
-      // === ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ (SUPABASE) ===
-      function schedulePush() {
-        setCloudStatus('syncing', 'Статус: отправка изменений в облако...');
+      // === SUPABASE AUTH & SYNC ===
+      function isSupabaseConfigured() {
+        return SUPABASE_URL &&
+               SUPABASE_KEY &&
+               SUPABASE_URL.indexOf('http') === 0 &&
+               SUPABASE_URL.indexOf('ВСТАВЬ_СЮДА') === -1 &&
+               SUPABASE_KEY.indexOf('ВСТАВЬ_СЮДА') === -1;
+      }
+
+      function initSupabase() {
+        if (!isSupabaseConfigured()) {
+          setCloudStatus('error', 'Облако ещё не настроено владельцем (укажи SUPABASE_URL и SUPABASE_KEY в index.html).');
+          return;
+        }
+        if (!window.supabase || !window.supabase.createClient) {
+          setCloudStatus('error', 'Нет соединения с сервером облака (проверь интернет).');
+          return;
+        }
+
+        supaClient = window.supabase.createClient(SUPABASE_URL.replace(/\/+$/, ''), SUPABASE_KEY);
+
+        supaClient.auth.onAuthStateChange(function(event, session) {
+          var user = session && session.user ? session.user : null;
+          if (user) {
+            var isNewSession = (!currentUser || currentUser.id !== user.id);
+            currentUser = user;
+            updateAuthUI();
+            if (isNewSession) {
+              startUserSync(user);
+            }
+          } else {
+            stopUserSync();
+            currentUser = null;
+            updateAuthUI();
+            setCloudStatus('', 'Локальный режим. Войди или зарегистрируйся для синхронизации между устройствами.');
+          }
+        });
+      }
+
+      function stopUserSync() {
+        if (supaChannel && supaClient) {
+          try { supaClient.removeChannel(supaChannel); } catch (e) {}
+        }
+        supaChannel = null;
         clearTimeout(pushTimer);
-        pushTimer = setTimeout(function() {
-          pushToCloud(false);
-        }, 550);
+      }
+
+      function startUserSync(user) {
+        stopUserSync();
+
+        var lastUid = null;
+        try { lastUid = localStorage.getItem(LAST_USER_KEY); } catch (e) {}
+        var switchedAccount = Boolean(lastUid && lastUid !== user.id);
+
+        try { localStorage.setItem(LAST_USER_KEY, user.id); } catch (e) {}
+
+        // Подписка на изменения только своего user_id
+        supaChannel = supaClient
+          .channel('bn_user_' + user.id)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'blacknote_user_vaults',
+              filter: 'user_id=eq.' + user.id
+            },
+            function(payload) {
+              var row = payload.new;
+              if (!row || row.client_id === CLIENT_ID) return;
+              var remoteTs = Number(row.updated_at) || 0;
+              if (remoteTs >= (state.updatedAt || 0)) {
+                applyRemoteState(row.payload, remoteTs);
+                setCloudStatus('online', 'Аккаунт: <span class="user-email-badge">' + escapeHtml(user.email) + '</span><br>Обновлено с другого устройства (' + formatTime(Date.now()) + ')');
+                showToast('Синхронизировано с другим устройством');
+              }
+            }
+          )
+          .subscribe();
+
+        pullFromCloud(switchedAccount, false, switchedAccount);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function(ch) {
+          return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' })[ch];
+        });
+      }
+
+      function schedulePush() {
+        if (!currentUser) return;
+        setCloudStatus('syncing', 'Аккаунт: <span class="user-email-badge">' + escapeHtml(currentUser.email) + '</span><br>Сохранение в облако...');
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(function() { pushToCloud(false); }, 550);
       }
 
       function pushToCloud(isManual) {
-        if (!supaClient || !cloudCfg.vault) {
-          if (isManual) showToast('Сначала подключи облако');
+        if (!supaClient || !currentUser) {
+          if (isManual) showToast('Сначала войди в аккаунт');
           return;
         }
-        setCloudStatus('syncing', 'Статус: сохранение в облако...');
+        setCloudStatus('syncing', 'Аккаунт: <span class="user-email-badge">' + escapeHtml(currentUser.email) + '</span><br>Отправка...');
         var ts = state.updatedAt || Date.now();
         state.updatedAt = ts;
+
         supaClient
-          .from('blacknote_vaults')
+          .from('blacknote_user_vaults')
           .upsert({
-            vault_key: cloudCfg.vault,
+            user_id: currentUser.id,
             payload: state,
             updated_at: ts,
             client_id: CLIENT_ID
           })
           .then(function(res) {
             if (res.error) {
-              setCloudStatus('error', 'Ошибка записи: ' + res.error.message);
-              if (isManual) showToast('Ошибка отправки: ' + res.error.message);
+              setCloudStatus('error', 'Ошибка записи: ' + escapeHtml(res.error.message));
+              if (isManual) showToast('Ошибка: ' + res.error.message);
             } else {
-              var now = formatTime(Date.now());
-              setCloudStatus('online', 'Статус: синхронизировано (' + now + ') • Хранилище: ' + cloudCfg.vault);
+              setCloudStatus('online', 'Аккаунт: <span class="user-email-badge">' + escapeHtml(currentUser.email) + '</span><br>Синхронизировано (' + formatTime(Date.now()) + ')');
               if (isManual) showToast('Отправлено в облако');
             }
           });
       }
 
-      function pullFromCloud(forceOverwrite, isManual) {
-        if (!supaClient || !cloudCfg.vault) {
-          if (isManual) showToast('Сначала подключи облако');
+      function pullFromCloud(forceOverwrite, isManual, resetIfRemoteEmpty) {
+        if (!supaClient || !currentUser) {
+          if (isManual) showToast('Сначала войди в аккаунт');
           return;
         }
-        setCloudStatus('syncing', 'Статус: проверка облака...');
+        setCloudStatus('syncing', 'Аккаунт: <span class="user-email-badge">' + escapeHtml(currentUser.email) + '</span><br>Проверка облака...');
+
         supaClient
-          .from('blacknote_vaults')
+          .from('blacknote_user_vaults')
           .select('payload, updated_at, client_id')
-          .eq('vault_key', cloudCfg.vault)
+          .eq('user_id', currentUser.id)
           .maybeSingle()
           .then(function(res) {
             if (res.error) {
-              setCloudStatus('error', 'Ошибка чтения: ' + res.error.message);
+              setCloudStatus('error', 'Ошибка чтения: ' + escapeHtml(res.error.message));
               if (isManual) showToast('Ошибка облака: ' + res.error.message);
               return;
             }
             if (!res.data) {
+              if (resetIfRemoteEmpty) {
+                state = cloneInitial();
+                renderGames();
+                renderFilters();
+                renderNotes();
+              }
               pushToCloud(false);
-              if (isManual) showToast('В облаке было пусто — отправила твои заметки туда');
+              if (isManual) showToast('Облако было пустым — загрузила твои текущие заметки');
               return;
             }
             var remoteTs = Number(res.data.updated_at) || 0;
@@ -1816,14 +1984,14 @@
 
             if (forceOverwrite || remoteTs > localTs) {
               applyRemoteState(res.data.payload, remoteTs);
-              setCloudStatus('online', 'Статус: загружено из облака (' + formatTime(Date.now()) + ')');
+              setCloudStatus('online', 'Аккаунт: <span class="user-email-badge">' + escapeHtml(currentUser.email) + '</span><br>Загружено из облака (' + formatTime(Date.now()) + ')');
               if (isManual) showToast('Заметки загружены из облака');
             } else if (localTs > remoteTs) {
               pushToCloud(false);
               if (isManual) showToast('Локальные заметки новее — отправлено в облако');
             } else {
-              setCloudStatus('online', 'Статус: актуально (' + formatTime(Date.now()) + ') • ' + cloudCfg.vault);
-              if (isManual) showToast('Данные уже синхронизированы');
+              setCloudStatus('online', 'Аккаунт: <span class="user-email-badge">' + escapeHtml(currentUser.email) + '</span><br>Синхронизировано (' + formatTime(Date.now()) + ')');
+              if (isManual) showToast('Данные уже актуальны');
             }
           });
       }
@@ -1842,86 +2010,98 @@
         renderNotes();
       }
 
-      function disconnectCloud() {
-        if (supaChannel && supaClient) {
-          try { supaClient.removeChannel(supaChannel); } catch (e) {}
-        }
-        supaChannel = null;
-        supaClient = null;
-        saveCloudCfg({ url: '', key: '', vault: '' });
-        document.getElementById('cloudUrl').value = '';
-        document.getElementById('cloudKey').value = '';
-        document.getElementById('cloudVault').value = '';
-        setCloudStatus('', 'Статус: отключено (локальный режим).');
-        showToast('Облако отключено');
-      }
-
-      function connectCloud(silent) {
-        if (!cloudCfg.url || !cloudCfg.key || !cloudCfg.vault) {
-          setCloudStatus('', 'Статус: не подключено (данные только на этом устройстве).');
-          return;
-        }
-        if (!window.supabase || !window.supabase.createClient) {
-          setCloudStatus('error', 'Не удалось загрузить библиотеку Supabase (проверь интернет).');
-          return;
-        }
-
-        if (supaChannel && supaClient) {
-          try { supaClient.removeChannel(supaChannel); } catch (e) {}
-        }
-
-        try {
-          supaClient = window.supabase.createClient(cloudCfg.url, cloudCfg.key);
-        } catch (err) {
-          setCloudStatus('error', 'Неверный формат URL или ключа.');
-          if (!silent) showToast('Проверь URL и ключ Supabase');
-          return;
-        }
-
-        // Подписка на изменения в реальном времени
-        supaChannel = supaClient
-          .channel('bn_vault_' + cloudCfg.vault)
-          .on(
-            'postgres_changes',
-            {
-              event: '*',
-              schema: 'public',
-              table: 'blacknote_vaults',
-              filter: 'vault_key=eq.' + cloudCfg.vault
-            },
-            function(payload) {
-              var row = payload.new;
-              if (!row || row.client_id === CLIENT_ID) return;
-              var remoteTs = Number(row.updated_at) || 0;
-              if (remoteTs >= (state.updatedAt || 0)) {
-                applyRemoteState(row.payload, remoteTs);
-                setCloudStatus('online', 'Статус: обновлено в реальном времени (' + formatTime(Date.now()) + ')');
-                showToast('Синхронизировано с другим устройством');
-              }
-            }
-          )
-          .subscribe();
-
-        pullFromCloud(false, !silent);
-      }
-
-      // Автосинхронизация при возврате в приложение (особенно важно на телефоне)
       document.addEventListener('visibilitychange', function() {
-        if (document.visibilityState === 'visible' && supaClient && cloudCfg.vault) {
-          pullFromCloud(false, false);
+        if (document.visibilityState === 'visible' && supaClient && currentUser) {
+          pullFromCloud(false, false, false);
         }
       });
 
-      function formatTime(ts) {
-        if (!ts || ts < 1000000000000) return '';
-        var d = new Date(ts);
-        var dd = ('0' + d.getDate()).slice(-2);
-        var mm = ('0' + (d.getMonth() + 1)).slice(-2);
-        var hh = ('0' + d.getHours()).slice(-2);
-        var mi = ('0' + d.getMinutes()).slice(-2);
-        return dd + '.' + mm + ' ' + hh + ':' + mi;
+      function translateAuthError(msg) {
+        var m = String(msg || '');
+        if (m.indexOf('Invalid login credentials') !== -1) return 'Неверный email или пароль.';
+        if (m.indexOf('User already registered') !== -1) return 'Этот email уже зарегистрирован — переключись на «Вход».';
+        if (m.indexOf('at least 6') !== -1) return 'Пароль должен быть не короче 6 символов.';
+        if (m.indexOf('Email not confirmed') !== -1) return 'Нужно подтвердить email по ссылке из письма (или отключи Confirm email в Supabase).';
+        if (m.indexOf('rate limit') !== -1) return 'Слишком много попыток, подожди пару минут.';
+        return m;
       }
 
+      function setAuthTab(mode) {
+        authMode = mode;
+        document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+        document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+        document.getElementById('btnAuthSubmit').textContent = (mode === 'login') ? 'Войти в склеп' : 'Создать аккаунт';
+        document.getElementById('authError').style.display = 'none';
+      }
+
+      document.getElementById('tabLogin').onclick = function() { setAuthTab('login'); };
+      document.getElementById('tabRegister').onclick = function() { setAuthTab('register'); };
+
+      function submitAuth() {
+        var errBox = document.getElementById('authError');
+        errBox.style.display = 'none';
+
+        if (!supaClient) {
+          errBox.textContent = 'Облако не настроено в коде (SUPABASE_URL / SUPABASE_KEY).';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        var email = document.getElementById('authEmail').value.trim();
+        var password = document.getElementById('authPassword').value;
+
+        if (!email || !password) {
+          errBox.textContent = 'Введи email и пароль.';
+          errBox.style.display = 'block';
+          return;
+        }
+        if (password.length < 6) {
+          errBox.textContent = 'Пароль должен быть минимум 6 символов.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        var btn = document.getElementById('btnAuthSubmit');
+        btn.disabled = true;
+
+        var promise = (authMode === 'login')
+          ? supaClient.auth.signInWithPassword({ email: email, password: password })
+          : supaClient.auth.signUp({ email: email, password: password });
+
+        promise.then(function(res) {
+          btn.disabled = false;
+          if (res.error) {
+            errBox.textContent = translateAuthError(res.error.message);
+            errBox.style.display = 'block';
+            return;
+          }
+          document.getElementById('authPassword').value = '';
+          if (authMode === 'register' && (!res.data || !res.data.session)) {
+            showToast('Проверь почту для подтверждения (или отключи Confirm email в Supabase)');
+          } else {
+            showToast(authMode === 'login' ? 'С возвращением в склеп!' : 'Аккаунт создан и связан с облаком!');
+            cloudModal.classList.remove('open');
+          }
+        }).catch(function(err) {
+          btn.disabled = false;
+          errBox.textContent = translateAuthError(err && err.message ? err.message : 'Ошибка сети');
+          errBox.style.display = 'block';
+        });
+      }
+
+      document.getElementById('btnAuthSubmit').onclick = submitAuth;
+      document.getElementById('authPassword').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); submitAuth(); }
+      });
+
+      document.getElementById('btnLogout').onclick = function() {
+        if (!supaClient) return;
+        supaClient.auth.signOut().then(function() {
+          showToast('Вы вышли из аккаунта');
+        });
+      };
+
+      // === ОСТАЛЬНАЯ ЛОГИКА ПРИЛОЖЕНИЯ ===
       function getCatMeta(tag) {
         if (tag === 'quick') return { id: 'quick', name: 'Быстрый стикер', icon: ICONS.quick };
         for (var i = 0; i < CATEGORIES.length; i++) {
@@ -1936,26 +2116,18 @@
           var img = new Image();
           img.onload = function() {
             var maxDim = 1000;
-            var w = img.width;
-            var h = img.height;
+            var w = img.width, h = img.height;
             if (w > maxDim || h > maxDim) {
-              if (w > h) {
-                h = Math.round(h * (maxDim / w));
-                w = maxDim;
-              } else {
-                w = Math.round(w * (maxDim / h));
-                h = maxDim;
-              }
+              if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
             }
             var canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
+            canvas.width = w; canvas.height = h;
             var ctx = canvas.getContext('2d');
             ctx.fillStyle = '#0d0b0b';
             ctx.fillRect(0, 0, w, h);
             ctx.drawImage(img, 0, 0, w, h);
-            var dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-            callback(dataUrl);
+            callback(canvas.toDataURL('image/jpeg', 0.72));
           };
           img.src = evt.target.result;
         };
@@ -1966,26 +2138,16 @@
         pendingNoteImage = dataUrl || '';
         var box = document.getElementById('noteImgPreviewBox');
         var img = document.getElementById('noteImgPreview');
-        if (pendingNoteImage) {
-          img.src = pendingNoteImage;
-          box.classList.add('has-img');
-        } else {
-          img.src = '';
-          box.classList.remove('has-img');
-        }
+        if (pendingNoteImage) { img.src = pendingNoteImage; box.classList.add('has-img'); }
+        else { img.src = ''; box.classList.remove('has-img'); }
       }
 
       function setQuickPreview(dataUrl) {
         pendingQuickImage = dataUrl || '';
         var box = document.getElementById('quickImgPreviewBox');
         var img = document.getElementById('quickImgPreview');
-        if (pendingQuickImage) {
-          img.src = pendingQuickImage;
-          box.classList.add('has-img');
-        } else {
-          img.src = '';
-          box.classList.remove('has-img');
-        }
+        if (pendingQuickImage) { img.src = pendingQuickImage; box.classList.add('has-img'); }
+        else { img.src = ''; box.classList.remove('has-img'); }
       }
 
       function tryReadClipboardImage(onSuccess) {
@@ -2046,9 +2208,7 @@
           e.preventDefault();
           openSearchModal();
         }
-        if (e.key === 'Escape') {
-          closeAllModals();
-        }
+        if (e.key === 'Escape') closeAllModals();
       });
 
       function closeAllModals() {
@@ -2064,7 +2224,6 @@
         pendingBoardPos = null;
       }
 
-      // === ДОСКА / СПИСОК ===
       function updateViewButtons() {
         var isBoard = (viewMode === 'board');
         document.getElementById('btnViewBoard').classList.toggle('active-toggle', isBoard);
@@ -2087,17 +2246,14 @@
 
       function ensureBoardCoordinates(filteredNotes) {
         var boardW = notesList.clientWidth || Math.min(window.innerWidth - 40, 1300);
-        var cardW = 320;
-        var gap = 20;
+        var cardW = 320, gap = 20;
         var cols = Math.max(1, Math.floor((boardW - 24) / (cardW + gap)));
         var changed = false;
 
         filteredNotes.forEach(function(n, idx) {
           if (typeof n.x !== 'number' || typeof n.y !== 'number') {
-            var col = idx % cols;
-            var row = Math.floor(idx / cols);
-            n.x = 18 + col * (cardW + gap);
-            n.y = 18 + row * 240;
+            n.x = 18 + (idx % cols) * (cardW + gap);
+            n.y = 18 + Math.floor(idx / cols) * 240;
             changed = true;
           }
           if (typeof n.z !== 'number') {
@@ -2114,8 +2270,7 @@
         if (cards.length === 0) return;
 
         var boardW = notesList.clientWidth || 1000;
-        var defaultW = 320;
-        var gap = 20;
+        var defaultW = 320, gap = 20;
         var cols = Math.max(1, Math.floor((boardW - 24) / (defaultW + gap)));
         var colHeights = [];
         for (var c = 0; c < cols; c++) colHeights.push(18);
@@ -2157,18 +2312,8 @@
         return { x: Math.min(24 + offset, maxX), y: 24 + offset };
       }
 
-      document.getElementById('btnViewList').onclick = function() {
-        saveViewMode('list');
-        updateViewButtons();
-        renderNotes();
-      };
-
-      document.getElementById('btnViewBoard').onclick = function() {
-        saveViewMode('board');
-        updateViewButtons();
-        renderNotes();
-      };
-
+      document.getElementById('btnViewList').onclick = function() { saveViewMode('list'); updateViewButtons(); renderNotes(); };
+      document.getElementById('btnViewBoard').onclick = function() { saveViewMode('board'); updateViewButtons(); renderNotes(); };
       document.getElementById('btnAutoLayout').onclick = autoLayoutBoard;
 
       notesList.addEventListener('dblclick', function(e) {
@@ -2315,15 +2460,12 @@
             e.dataTransfer.setData('text/plain', String(note.id));
           }
         });
-
         card.addEventListener('dragover', function(e) {
           if (draggedNoteId === null || draggedNoteId === note.id) return;
           e.preventDefault();
           card.classList.add('drag-over-card');
         });
-
         card.addEventListener('dragleave', function() { card.classList.remove('drag-over-card'); });
-
         card.addEventListener('drop', function(e) {
           e.preventDefault();
           card.classList.remove('drag-over-card');
@@ -2340,7 +2482,6 @@
             renderNotes();
           }
         });
-
         card.addEventListener('dragend', function() {
           draggedNoteId = null;
           card.draggable = false;
@@ -2427,21 +2568,18 @@
             card.querySelector('.btn-dec').onclick = function() {
               note.current = Math.max(0, note.current - 1);
               note.completed = (note.current === note.target);
-              saveState();
-              renderNotes();
+              saveState(); renderNotes();
             };
             card.querySelector('.btn-inc').onclick = function() {
               note.current = Math.min(note.target, note.current + 1);
               note.completed = (note.current === note.target);
-              saveState();
-              renderNotes();
+              saveState(); renderNotes();
             };
           }
 
           card.querySelector('.btn-toggle').onclick = function() {
             note.completed = !note.completed;
-            saveState();
-            renderNotes();
+            saveState(); renderNotes();
           };
 
           card.querySelector('.btn-edit').onclick = function() {
@@ -2451,8 +2589,7 @@
 
           card.querySelector('.btn-del').onclick = function() {
             state.notes = state.notes.filter(function(item) { return item.id !== note.id; });
-            saveState();
-            renderNotes();
+            saveState(); renderNotes();
           };
 
           notesList.appendChild(card);
@@ -2552,26 +2689,17 @@
       document.getElementById('btnCloseQuickX').onclick = function() { quickModal.classList.remove('open'); editingQuickId = null; };
       document.getElementById('btnSaveQuick').onclick = saveQuickNote;
       document.getElementById('quickBody').addEventListener('keydown', function(e) {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-          e.preventDefault();
-          saveQuickNote();
-        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); saveQuickNote(); }
       });
 
       document.getElementById('btnQuickCamera').onclick = function() { document.getElementById('quickCameraInput').click(); };
       document.getElementById('btnQuickClip').onclick = function() { tryReadClipboardImage(setQuickPreview); };
       document.getElementById('btnQuickFile').onclick = function() { document.getElementById('quickFileInput').click(); };
       document.getElementById('quickCameraInput').onchange = function(e) {
-        if (e.target.files && e.target.files[0]) {
-          compressImageFile(e.target.files[0], setQuickPreview);
-          e.target.value = '';
-        }
+        if (e.target.files && e.target.files[0]) { compressImageFile(e.target.files[0], setQuickPreview); e.target.value = ''; }
       };
       document.getElementById('quickFileInput').onchange = function(e) {
-        if (e.target.files && e.target.files[0]) {
-          compressImageFile(e.target.files[0], setQuickPreview);
-          e.target.value = '';
-        }
+        if (e.target.files && e.target.files[0]) { compressImageFile(e.target.files[0], setQuickPreview); e.target.value = ''; }
       };
       document.getElementById('btnRemoveQuickImg').onclick = function() { setQuickPreview(''); };
 
@@ -2613,16 +2741,10 @@
       document.getElementById('btnNoteClip').onclick = function() { tryReadClipboardImage(setNotePreview); };
       document.getElementById('btnNoteFile').onclick = function() { document.getElementById('noteFileInput').click(); };
       document.getElementById('noteCameraInput').onchange = function(e) {
-        if (e.target.files && e.target.files[0]) {
-          compressImageFile(e.target.files[0], setNotePreview);
-          e.target.value = '';
-        }
+        if (e.target.files && e.target.files[0]) { compressImageFile(e.target.files[0], setNotePreview); e.target.value = ''; }
       };
       document.getElementById('noteFileInput').onchange = function(e) {
-        if (e.target.files && e.target.files[0]) {
-          compressImageFile(e.target.files[0], setNotePreview);
-          e.target.value = '';
-        }
+        if (e.target.files && e.target.files[0]) { compressImageFile(e.target.files[0], setNotePreview); e.target.value = ''; }
       };
       document.getElementById('btnRemoveNoteImg').onclick = function() { setNotePreview(''); };
 
@@ -2681,30 +2803,18 @@
         renderNotes();
       };
 
-      // === НАСТРОЙКИ ОБЛАКА И БЭКАПА ===
+      // === АККАУНТ И БЭКАП ===
       document.getElementById('btnOpenCloud').onclick = function() {
-        document.getElementById('cloudUrl').value = cloudCfg.url || '';
-        document.getElementById('cloudKey').value = cloudCfg.key || '';
-        document.getElementById('cloudVault').value = cloudCfg.vault || '';
+        document.getElementById('authError').style.display = 'none';
+        updateAuthUI();
         cloudModal.classList.add('open');
+        if (!currentUser) {
+          setTimeout(function() { document.getElementById('authEmail').focus(); }, 60);
+        }
       };
       document.getElementById('btnCloseCloudX').onclick = function() { cloudModal.classList.remove('open'); };
-
-      document.getElementById('btnConnectCloud').onclick = function() {
-        var url = document.getElementById('cloudUrl').value.trim().replace(/\/+$/, '');
-        var key = document.getElementById('cloudKey').value.trim();
-        var vault = document.getElementById('cloudVault').value.trim();
-        if (!url || !key || !vault) {
-          showToast('Заполни URL, ключ и секретную фразу');
-          return;
-        }
-        saveCloudCfg({ url: url, key: key, vault: vault });
-        connectCloud(false);
-      };
-
-      document.getElementById('btnDisconnectCloud').onclick = disconnectCloud;
       document.getElementById('btnForcePush').onclick = function() { pushToCloud(true); };
-      document.getElementById('btnForcePull').onclick = function() { pullFromCloud(true, true); };
+      document.getElementById('btnForcePull').onclick = function() { pullFromCloud(true, true, false); };
 
       document.getElementById('btnExportJson').onclick = function() {
         var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -2735,9 +2845,7 @@
             }
             state = data;
             saveState();
-            renderGames();
-            renderFilters();
-            renderNotes();
+            renderGames(); renderFilters(); renderNotes();
             showToast('Бэкап восстановлен');
           } catch (err) {
             showToast('Ошибка чтения JSON');
@@ -2758,8 +2866,7 @@
         input.value = '';
         gameModal.classList.remove('open');
         saveState();
-        renderGames();
-        renderNotes();
+        renderGames(); renderNotes();
       };
 
       // === УПРАВЛЕНИЕ ИГРАМИ ===
@@ -2772,10 +2879,7 @@
         state.games[idx] = clean;
         if (state.currentGame === oldName) state.currentGame = clean;
         state.notes.forEach(function(n) { if (n.game === oldName) n.game = clean; });
-        saveState();
-        renderGames();
-        renderNotes();
-        renderOrderList();
+        saveState(); renderGames(); renderNotes(); renderOrderList();
         showToast('Мир переименован');
       }
 
@@ -2791,18 +2895,14 @@
 
           if (renamingGameIdx === idx) {
             var inp = document.createElement('input');
-            inp.type = 'text';
-            inp.className = 'order-rename-input';
-            inp.value = g;
+            inp.type = 'text'; inp.className = 'order-rename-input'; inp.value = g;
             inp.addEventListener('keydown', function(e) {
               if (e.key === 'Enter') { e.preventDefault(); commitGameRename(idx, inp.value); }
               else if (e.key === 'Escape') { renamingGameIdx = -1; renderOrderList(); }
             });
-
             var saveBtn = document.createElement('button');
             saveBtn.type = 'button'; saveBtn.className = 'btn-ord save-rename'; saveBtn.textContent = '✓';
             saveBtn.onclick = function() { commitGameRename(idx, inp.value); };
-
             var cancelBtn = document.createElement('button');
             cancelBtn.type = 'button'; cancelBtn.className = 'btn-ord'; cancelBtn.textContent = '✕';
             cancelBtn.onclick = function() { renamingGameIdx = -1; renderOrderList(); };
@@ -2845,7 +2945,6 @@
           nameEl.appendChild(gripSpan); nameEl.appendChild(titleSpan); nameEl.appendChild(cntSpan);
 
           var btns = document.createElement('div'); btns.className = 'order-btns';
-
           var renameBtn = document.createElement('button');
           renameBtn.type = 'button'; renameBtn.className = 'btn-ord'; renameBtn.textContent = '✎';
           renameBtn.onclick = function() { confirmDeleteGameIdx = -1; renamingGameIdx = idx; renderOrderList(); };
@@ -2892,8 +2991,7 @@
 
       document.getElementById('btnOpenOrder').onclick = function() {
         confirmDeleteGameIdx = -1; renamingGameIdx = -1;
-        renderOrderList();
-        orderModal.classList.add('open');
+        renderOrderList(); orderModal.classList.add('open');
       };
       document.getElementById('btnCloseOrderModal').onclick = function() { orderModal.classList.remove('open'); };
       document.getElementById('btnCloseOrderX').onclick = function() { orderModal.classList.remove('open'); };
@@ -2901,8 +2999,7 @@
       // === ПОИСК ===
       function openSearchModal() {
         var inp = document.getElementById('searchInput');
-        inp.value = '';
-        renderSearchResults('');
+        inp.value = ''; renderSearchResults('');
         searchModal.classList.add('open');
         setTimeout(function() { inp.focus(); }, 60);
       }
@@ -2974,9 +3071,7 @@
       renderGames();
       renderFilters();
       renderNotes();
-      if (cloudCfg.url && cloudCfg.key && cloudCfg.vault) {
-        connectCloud(true);
-      }
+      initSupabase();
     })();
   </script>
 </body>
