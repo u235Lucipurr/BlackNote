@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="supabase-url" content="https://lhlovdswouztgbrbvldv.supabase.co">
-  <meta name="supabase-key" content="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxobG92ZHN3b3V6dGdicmJ2bGR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNzAyNzgsImV4cCI6MjExMTY0NjI3OH0.9RkKGG-bzb68P9x--tVZkPkOLjtHGKRiq7PFqeqhi4E">
+  <meta name="supabase-url" content="ВСТАВЬ_СЮДА_PROJECT_URL">
+  <meta name="supabase-key" content="ВСТАВЬ_СЮДА_PUBLISHABLE_ИЛИ_ANON_KEY">
   <meta name="theme-color" content="#0d0b0b">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1958,9 +1958,9 @@
       }
 
       function escapeHtml(str) {
-        return String(str || '').replace(/[&<>"']/g, function(ch) {
-          return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' })[ch];
-        });
+        var div = document.createElement('div');
+        div.textContent = String(str || '');
+        return div.innerHTML;
       }
 
       function schedulePush() {
